@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ransomware Threat Intelligence Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🛡️ Ransomware Threat Intelligence Dashboard</h1>
+        <p>Real-time monitoring of global ransomware victims and attacks</p>
+    </div>
+
+    <!-- Main Container -->
+    <div style="maxWidth: 1600px; margin: 0 auto; padding: 1rem 0;">
+        <!-- Common Controls -->
+        <div class="common-controls">
+            <div style="width: 30%; display: inline-block; marginRight: 3%;">
+                <label class="control-label">Auto-Refresh Interval (seconds):</label>
+                <input type="number" id="refresh-interval" value="3600" min="60" step="60" 
+                       style="width: 100%; padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+            </div>
+            <div style="width: 30%; display: inline-block; marginRight: 3%;">
+                <label class="control-label">Last Updated:</label>
+                <div id="last-updated" style="padding: 0.75rem; background: #f8f9fa; border-radius: 8px; font-size: 1rem; color: #495057;">
+                    Loading...
+                </div>
+            </div>
+            <div style="width: 30%; display: inline-block;">
+                <label class="control-label">Status:</label>
+                <div id="api-status" style="padding: 0.75rem; background: #d4edda; border-radius: 8px; font-size: 1rem; color: #155724; font-weight: 600;">
+                    🟢 Connected
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-around;">
+            <div style="width: 24%; display: inline-block; margin-right: 1.33%;">
+                <div id="kpi-recent-victims" class="kpi-card">
+                    <div class="kpi-value">...</div>
+                    <div class="kpi-label">New Victims (24h)</div>
+                </div>
+            </div>
+            <div style="width: 24%; display: inline-block; margin-right: 1.33%;">
+                <div id="kpi-total-groups" class="kpi-card">
+                    <div class="kpi-value">...</div>
+                    <div class="kpi-label">Active Groups</div>
+                </div>
+            </div>
+            <div style="width: 24%; display: inline-block;">
+                <div id="kpi-total-sectors" class="kpi-card">
+                    <div class="kpi-value">...</div>
+                    <div class="kpi-label">Targeted Sectors</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 1: Total Victims Over Time -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
+            <div class="chart-container" style="width: 100%;">
+                <div class="chart-title">Total Victims Over Time</div>
+                
+                <!-- Filters -->
+                <div class="filter-section">
+                    <div class="filter-title">Filters for this chart:</div>
+                    <div>
+                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Group:</label>
+                            <select id="victims-time-group-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="">All Groups</option>
+                            </select>
+                        </div>
+                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Sector:</label>
+                            <select id="victims-time-sector-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="">All Sectors</option>
+                            </select>
+                        </div>
+                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Country:</label>
+                            <select id="victims-time-country-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="">All Countries</option>
+                            </select>
+                        </div>
+                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">View By:</label>
+                            <select id="victims-time-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="year">Year</option>
+                                <option value="month" selected>Month</option>
+                            </select>
+                        </div>
+                        <div style="width: 19%; display: inline-block;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;" id="victims-time-period-label">Select Period:</label>
+                            <select id="victims-time-period-select" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="">Select...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; text-align: right;">
+                        <button id="apply-victims-filter-btn" style="
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            color: white;
+                            border: none;
+                            padding: 0.75rem 2rem;
+                            border-radius: 8px;
+                            font-size: 1rem;
+                            font-weight: 600;
+                            cursor: pointer;
+                            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                            transition: transform 0.2s, box-shadow 0.2s;
+                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 15px rgba(0,0,0,0.2)';" 
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(0,0,0,0.1)';">
+                            Apply Filter
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="victims-over-time-chart" style="height: 450px;">
+                    <div style="text-align: center; padding: 2rem; color: #666;">
+                        <div class="loader" style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <p style="margin-top: 1rem;">Loading chart data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2: Countries -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
+            <div class="chart-container" style="width: 100%;">
+                <div class="chart-title">Geographic Analysis</div>
+                
+                <!-- Filters -->
+                <div class="filter-section">
+                    <div class="filter-title">Filters for this chart:</div>
+                    <div>
+                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">View By:</label>
+                            <select id="countries-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="year">Year</option>
+                                <option value="month" selected>Month</option>
+                            </select>
+                        </div>
+                        <div style="width: 19%; display: inline-block;">
+                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;" id="countries-period-label">Select Period:</label>
+                            <select id="countries-period-select" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                <option value="">Select...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; text-align: right;">
+                        <button id="apply-countries-filter-btn" style="
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            color: white;
+                            border: none;
+                            padding: 0.75rem 2rem;
+                            border-radius: 8px;
+                            font-size: 1rem;
+                            font-weight: 600;
+                            cursor: pointer;
+                            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                            transition: transform 0.2s, box-shadow 0.2s;
+                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 15px rgba(0,0,0,0.2)';" 
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(0,0,0,0.1)';">
+                            Apply Filter
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 2%;">
+                    <div style="width: 49%;">
+                        <div class="chart-title" style="font-size: 1.1rem; margin-bottom: 1rem;">Most Targeted Countries</div>
+                        <div id="countries-chart" style="height: 500px;"></div>
+                    </div>
+                    <div style="width: 49%;">
+                        <div class="chart-title" style="font-size: 1.1rem; margin-bottom: 1rem;">Geographic Distribution</div>
+                        <div id="world-map-chart" style="height: 500px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 3: Groups and Sectors -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
+            <div class="chart-container" style="width: 49%; display: inline-block; margin-right: 2%;">
+                <div class="chart-title">Ransomware Groups by Victim Count</div>
+                <div id="groups-chart" style="height: 500px;"></div>
+            </div>
+            <div class="chart-container" style="width: 49%; display: inline-block;">
+                <div class="chart-title">Victims by Industry Sector</div>
+                <div id="sectors-chart" style="height: 500px;"></div>
+            </div>
+        </div>
+
+        <!-- Recent Posts Table -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
+            <div class="chart-container" style="width: 100%;">
+                <div class="chart-title">Recent Dark Web Leak Posts</div>
+                
+                <div id="recent-posts-table"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

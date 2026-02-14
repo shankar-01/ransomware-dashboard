@@ -2,7 +2,7 @@ import os
 
 import requests
 from dotenv import load_dotenv
-
+import pycountry
 # Load environment variables from .env file (if present)
 load_dotenv()
 
@@ -59,6 +59,7 @@ def victims_over_time(group="", sector="", country="", year="", month="", date="
     query = {k: v for k, v in raw_query.items() if v}
 
     result = get_api_data(url, query) #TODO: process it
+    
     return result
 
 def recent_victims():
@@ -83,6 +84,7 @@ def list_industry_with_victims_count():
     url = "listsectors"
     result = get_api_data(url)
     if isinstance(result, dict) and "sectors" in result:
+        # print("industry : ",result)
         return result["sectors"]
     return []
 
@@ -90,15 +92,29 @@ def recent_cyber_attacks_posts():
     # recent cyber attacks
     url = "press/recent"
     result = get_api_data(url)
-    if isinstance(result, dict) and "result" in result:
-        return result["result"]
+    if isinstance(result, dict) and "results" in result:
+        return result["results"]
     return []
 
-def list_countries_with_victims_count():
+def list_countries_with_victims_count(year="2025", month=""):
     # most targeted countries
-    url = "listcountries"
-    result = get_api_data(url)
-    if isinstance(result, dict) and "countries" in result:
-        sorted_countries = sorted(result['countries'], key=lambda x: -x.get('victims', 0))
-        return sorted_countries
-    return []
+    result = victims_over_time(year=year, month=month)["victims"]
+    counts = {}
+    for item in result:
+        if item["country"] in counts:
+            counts[item["country"]] += 1
+        else:
+            counts[item["country"]] = 1
+    list_countries = []
+    for country, count in counts.items():
+        list_countries.append({"country":country, "victims":count})
+    return list_countries
+
+def list_countries():
+  list_counties = pycountry.countries.search_fuzzy('')
+  print(list_counties)
+  countries = []
+  for country in list_counties:
+    countries.append({"name":country.name, "code":country.alpha_2})
+  return countries
+list_countries()
