@@ -11,50 +11,41 @@
 <body>
     <!-- Header -->
     <div class="header">
-        <h1>🛡️ Ransomware Threat Intelligence Dashboard</h1>
-        <p>Real-time monitoring of global ransomware victims and attacks</p>
-    </div>
-
-    <!-- Main Container -->
-    <div style="maxWidth: 1600px; margin: 0 auto; padding: 1rem 0;">
-        <!-- Common Controls -->
-        <div class="common-controls">
-            <div style="width: 30%; display: inline-block; marginRight: 3%;">
-                <label class="control-label">Auto-Refresh Interval (seconds):</label>
-                <input type="number" id="refresh-interval" value="3600" min="60" step="60" 
-                       style="width: 100%; padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1>🛡️ Ransomware Threat Intelligence Dashboard</h1>
+                <p>Real-time monitoring of global ransomware victims and attacks</p>
             </div>
-            <div style="width: 30%; display: inline-block; marginRight: 3%;">
-                <label class="control-label">Last Updated:</label>
-                <div id="last-updated" style="padding: 0.75rem; background: #f8f9fa; border-radius: 8px; font-size: 1rem; color: #495057;">
-                    Loading...
-                </div>
-            </div>
-            <div style="width: 30%; display: inline-block;">
-                <label class="control-label">Status:</label>
-                <div id="api-status" style="padding: 0.75rem; background: #d4edda; border-radius: 8px; font-size: 1rem; color: #155724; font-weight: 600;">
-                    🟢 Connected
+            <div style="text-align: right;">
+                <div style="background: rgba(255, 255, 255, 0.1); padding: 0.75rem 1.5rem; border-radius: 8px; backdrop-filter: blur(10px);">
+                    <div style="font-size: 0.85rem; color: rgba(255, 255, 255, 0.8); margin-bottom: 0.25rem;">Last Updated</div>
+                    <div style="font-size: 1.1rem; font-weight: 600; color: white; font-family: 'Courier New', monospace;">
+                        {{ last_updated }}
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
 
+    <!-- Main Container -->
+    <div style="max-width: 1600px; margin: 0 auto; padding: 1rem 0;">
         <!-- KPI Cards -->
         <div style="padding: 0 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-around;">
             <div style="width: 24%; display: inline-block; margin-right: 1.33%;">
-                <div id="kpi-recent-victims" class="kpi-card">
-                    <div class="kpi-value">...</div>
+                <div class="kpi-card">
+                    <div class="kpi-value">{{ recent_victims_count }}</div>
                     <div class="kpi-label">New Victims (24h)</div>
                 </div>
             </div>
             <div style="width: 24%; display: inline-block; margin-right: 1.33%;">
-                <div id="kpi-total-groups" class="kpi-card">
-                    <div class="kpi-value">...</div>
+                <div class="kpi-card">
+                    <div class="kpi-value">{{ total_groups }}</div>
                     <div class="kpi-label">Active Groups</div>
                 </div>
             </div>
             <div style="width: 24%; display: inline-block;">
-                <div id="kpi-total-sectors" class="kpi-card">
-                    <div class="kpi-value">...</div>
+                <div class="kpi-card">
+                    <div class="kpi-value">{{ total_sectors }}</div>
                     <div class="kpi-label">Targeted Sectors</div>
                 </div>
             </div>
@@ -68,64 +59,78 @@
                 <!-- Filters -->
                 <div class="filter-section">
                     <div class="filter-title">Filters for this chart:</div>
-                    <div>
-                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Group:</label>
-                            <select id="victims-time-group-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="">All Groups</option>
-                            </select>
+                    <form method="GET" action="/" style="margin-top: 1rem;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">Group:</label>
+                                <select name="group" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    <option value="">All Groups</option>
+                                    {% for group in filter_groups %}
+                                    <option value="{{ group.value }}" {% if current_group == group.value %}selected{% endif %}>
+                                        {{ group.label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">Sector:</label>
+                                <select name="sector" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    <option value="">All Sectors</option>
+                                    {% for sector in filter_sectors %}
+                                    <option value="{{ sector.value }}" {% if current_sector == sector.value %}selected{% endif %}>
+                                        {{ sector.label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">Country:</label>
+                                <select name="country" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    <option value="">All Countries</option>
+                                    {% for country in filter_countries %}
+                                    <option value="{{ country.value }}" {% if current_country == country.value %}selected{% endif %}>
+                                        {{ country.label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">View By:</label>
+                                <select name="view_type" id="victims-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;" onchange="updatePeriodInput()">
+                                    <option value="year" {% if current_view_type == 'year' %}selected{% endif %}>Year</option>
+                                    <option value="month" {% if current_view_type == 'month' %}selected{% endif %}>Month</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;" id="period-label">Select Period:</label>
+                                <div id="period-input-container">
+                                    {% if current_view_type == 'year' %}
+                                    <input type="number" name="year" value="{{ current_year }}" min="2015" max="{{ year_options[0] }}" 
+                                           style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    {% else %}
+                                    <input type="month" name="month" value="{{ current_year }}-{{ current_month }}" 
+                                           style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div style="flex: 0 0 auto;">
+                                <button type="submit" style="
+                                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                    color: white;
+                                    border: none;
+                                    padding: 0.75rem 2rem;
+                                    border-radius: 8px;
+                                    font-size: 1rem;
+                                    font-weight: 600;
+                                    cursor: pointer;
+                                    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                                ">Apply Filter</button>
+                            </div>
                         </div>
-                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Sector:</label>
-                            <select id="victims-time-sector-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="">All Sectors</option>
-                            </select>
-                        </div>
-                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">Country:</label>
-                            <select id="victims-time-country-filter" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="">All Countries</option>
-                            </select>
-                        </div>
-                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">View By:</label>
-                            <select id="victims-time-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="year">Year</option>
-                                <option value="month" selected>Month</option>
-                            </select>
-                        </div>
-                        <div style="width: 19%; display: inline-block;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;" id="victims-time-period-label">Select Period:</label>
-                            <select id="victims-time-period-select" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="">Select...</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; text-align: right;">
-                        <button id="apply-victims-filter-btn" style="
-                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                            color: white;
-                            border: none;
-                            padding: 0.75rem 2rem;
-                            border-radius: 8px;
-                            font-size: 1rem;
-                            font-weight: 600;
-                            cursor: pointer;
-                            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-                            transition: transform 0.2s, box-shadow 0.2s;
-                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 15px rgba(0,0,0,0.2)';" 
-                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(0,0,0,0.1)';">
-                            Apply Filter
-                        </button>
-                    </div>
+                    </form>
                 </div>
                 
-                <div id="victims-over-time-chart" style="height: 450px;">
-                    <div style="text-align: center; padding: 2rem; color: #666;">
-                        <div class="loader" style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                        <p style="margin-top: 1rem;">Loading chart data...</p>
-                    </div>
-                </div>
+                <div id="victims-over-time-chart" style="height: 450px;"></div>
             </div>
         </div>
 
@@ -137,38 +142,44 @@
                 <!-- Filters -->
                 <div class="filter-section">
                     <div class="filter-title">Filters for this chart:</div>
-                    <div>
-                        <div style="width: 19%; display: inline-block; margin-right: 1%;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;">View By:</label>
-                            <select id="countries-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="year">Year</option>
-                                <option value="month" selected>Month</option>
-                            </select>
+                    <form method="GET" action="/" style="margin-top: 1rem;">
+                        <input type="hidden" name="group" value="{{ current_group }}">
+                        <input type="hidden" name="sector" value="{{ current_sector }}">
+                        <input type="hidden" name="country" value="{{ current_country }}">
+                        <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">View By:</label>
+                                <select name="view_type" id="countries-view-type" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;" onchange="updatePeriodInput()">
+                                    <option value="year" {% if current_view_type == 'year' %}selected{% endif %}>Year</option>
+                                    <option value="month" {% if current_view_type == 'month' %}selected{% endif %}>Month</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1 1 18%;">
+                                <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; display: block;">Period:</label>
+                                <div id="countries-period-input-container">
+                                    {% if current_view_type == 'year' %}
+                                    <input type="number" name="year" value="{{ current_year }}" min="2015" max="{{ year_options[0] }}" 
+                                           style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    {% else %}
+                                    <input type="month" name="month" value="{{ current_year }}-{{ current_month }}" 
+                                           style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div style="flex: 0 0 auto;">
+                                <button type="submit" style="
+                                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                    color: white;
+                                    border: none;
+                                    padding: 0.75rem 2rem;
+                                    border-radius: 8px;
+                                    font-size: 1rem;
+                                    font-weight: 600;
+                                    cursor: pointer;
+                                ">Apply Filter</button>
+                            </div>
                         </div>
-                        <div style="width: 19%; display: inline-block;">
-                            <label style="font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem;" id="countries-period-label">Select Period:</label>
-                            <select id="countries-period-select" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
-                                <option value="">Select...</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem; text-align: right;">
-                        <button id="apply-countries-filter-btn" style="
-                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                            color: white;
-                            border: none;
-                            padding: 0.75rem 2rem;
-                            border-radius: 8px;
-                            font-size: 1rem;
-                            font-weight: 600;
-                            cursor: pointer;
-                            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-                            transition: transform 0.2s, box-shadow 0.2s;
-                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 15px rgba(0,0,0,0.2)';" 
-                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(0,0,0,0.1)';">
-                            Apply Filter
-                        </button>
-                    </div>
+                    </form>
                 </div>
                 
                 <div style="display: flex; gap: 2%;">
@@ -185,12 +196,12 @@
         </div>
 
         <!-- Charts Row 3: Groups and Sectors -->
-        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
-            <div class="chart-container" style="width: 49%; display: inline-block; margin-right: 2%;">
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between;">
+            <div class="chart-container" style="width: 40%; margin-right: 2%;">
                 <div class="chart-title">Ransomware Groups by Victim Count</div>
                 <div id="groups-chart" style="height: 500px;"></div>
             </div>
-            <div class="chart-container" style="width: 49%; display: inline-block;">
+            <div class="chart-container" style="width: 60%;">
                 <div class="chart-title">Victims by Industry Sector</div>
                 <div id="sectors-chart" style="height: 500px;"></div>
             </div>
@@ -199,13 +210,380 @@
         <!-- Recent Posts Table -->
         <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
             <div class="chart-container" style="width: 100%;">
-                <div class="chart-title">Recent Dark Web Leak Posts</div>
+                <div class="chart-title">Confirmed Ransomware & Infostealer Incidents</div>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                    <thead>
+                        <tr style="background-color: #667eea; color: white;">
+                            <th style="padding: 12px; text-align: left; border: 1px solid #667eea;">Date</th>
+                            <th style="padding: 12px; text-align: left; border: 1px solid #667eea;">Victim</th>
+                            <th style="padding: 12px; text-align: left; border: 1px solid #667eea;">Country</th>
+                            <th style="padding: 12px; text-align: left; border: 1px solid #667eea;">Ransomware Group</th>
+                            <th style="padding: 12px; text-align: left; border: 1px solid #667eea;">Title</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for post in recent_posts %}
+                        <tr style="background-color: {% if loop.index0 % 2 == 0 %}white{% else %}#f8f9fa{% endif %};">
+                            <td style="padding: 12px; border: 1px solid #e0e0e0;">{{ post.Date }}</td>
+                            <td style="padding: 12px; border: 1px solid #e0e0e0;">{{ post.Victim }}</td>
+                            <td style="padding: 12px; border: 1px solid #e0e0e0;">{{ post.Country }}</td>
+                            <td style="padding: 12px; border: 1px solid #e0e0e0;">{{ post['Ransomware Group'] }}</td>
+                            <td style="padding: 12px; border: 1px solid #e0e0e0;">{{ post.Title }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CISA Ransomware Vulnerabilities Table -->
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem;">
+            <div class="chart-container" style="width: 100%;">
+                <div class="chart-title">CISA Known Ransomware Vulnerabilities</div>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem; margin-top: 0.5rem;">
+                    Known Exploited Vulnerabilities (KEV) catalog with known ransomware campaign use
+                </p>
                 
-                <div id="recent-posts-table"></div>
+                <!-- Search Box -->
+                <div style="margin-bottom: 1rem;">
+                    <label style="font-size: 0.9rem; font-weight: 600; color: #495057; margin-bottom: 0.5rem; display: block;">
+                        Search Vulnerabilities:
+                    </label>
+                    <input 
+                        type="text" 
+                        id="cisa-search-input" 
+                        placeholder="Search by CVE ID, vendor, product, description, CWE code, or any keyword..."
+                        style="
+                            width: 100%; 
+                            padding: 0.75rem; 
+                            border: 2px solid #e0e0e0; 
+                            border-radius: 8px; 
+                            font-size: 1rem;
+                            box-sizing: border-box;
+                        "
+                        onkeyup="filterCISATable()"
+                    >
+                    <div id="cisa-search-results" style="margin-top: 0.5rem; color: #666; font-size: 0.85rem;"></div>
+                </div>
+                
+                <div id="cisa-vulnerabilities-table"></div>
+            </div>
+        </div>
+        
+        <div style="padding: 0 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: #666; font-size: 0.9rem;">
+                <span style="font-weight: 500;">📅 Last Updated:</span>
+                <span style="font-weight: 600; color: #495057; font-family: 'Courier New', monospace;">{{ last_updated }}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="color: #666; font-size: 0.85rem;">
+                    Auto-refresh: <span id="refresh-countdown">--:--</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label style="font-size: 0.85rem; color: #666;">Interval (minutes):</label>
+                    <input 
+                        type="number" 
+                        id="refresh-interval-input" 
+                        value="60" 
+                        min="1" 
+                        max="1440"
+                        style="width: 60px; padding: 0.3rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.85rem;"
+                    >
+                    <button 
+                        id="refresh-now-btn"
+                        style="
+                            background: #667eea;
+                            color: white;
+                            border: none;
+                            padding: 0.4rem 1rem;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                            cursor: pointer;
+                        "
+                        onclick="refreshPage()"
+                    >
+                        Refresh Now
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+    <script>
+        // Render Plotly charts from Python-generated JSON
+        const victimsChart = {{ victims_chart|safe }};
+        Plotly.newPlot('victims-over-time-chart', victimsChart.data, victimsChart.layout, {responsive: true});
+        
+        const countriesChart = {{ countries_chart|safe }};
+        Plotly.newPlot('countries-chart', countriesChart.data, countriesChart.layout, {responsive: true});
+        
+        const worldMapChart = {{ world_map_chart|safe }};
+        Plotly.newPlot('world-map-chart', worldMapChart.data, worldMapChart.layout, {responsive: true});
+        
+        const groupsChart = {{ groups_chart|safe }};
+        Plotly.newPlot('groups-chart', groupsChart.data, groupsChart.layout, {responsive: true});
+        
+        const sectorsChart = {{ sectors_chart|safe }};
+        Plotly.newPlot('sectors-chart', sectorsChart.data, sectorsChart.layout, {responsive: true});
+        
+        // Store CISA vulnerabilities data for client-side filtering
+        const cisaVulnerabilitiesData = {{ cisa_vulnerabilities|tojson }};
+        
+        // Function to update period input based on view type
+        function updatePeriodInput() {
+            // Handle victims time filter
+            const victimsViewType = document.getElementById('victims-view-type');
+            const victimsContainer = document.getElementById('period-input-container');
+            const victimsLabel = document.getElementById('period-label');
+            
+            if (victimsViewType && victimsContainer) {
+                const viewType = victimsViewType.value;
+                if (viewType === 'year') {
+                    victimsContainer.innerHTML = '<input type="number" name="year" value="{{ current_year }}" min="2015" max="{{ year_options[0] }}" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">';
+                    if (victimsLabel) victimsLabel.textContent = 'Select Year:';
+                } else {
+                    victimsContainer.innerHTML = '<input type="month" name="month" value="{{ current_year }}-{{ current_month }}" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">';
+                    if (victimsLabel) victimsLabel.textContent = 'Select Month:';
+                }
+            }
+            
+            // Handle countries filter
+            const countriesViewType = document.getElementById('countries-view-type');
+            const countriesContainer = document.getElementById('countries-period-input-container');
+            const countriesLabel = document.getElementById('countries-period-label');
+            
+            if (countriesViewType && countriesContainer) {
+                const viewType = countriesViewType.value;
+                if (viewType === 'year') {
+                    countriesContainer.innerHTML = '<input type="number" name="year" value="{{ current_year }}" min="2015" max="{{ year_options[0] }}" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">';
+                    if (countriesLabel) countriesLabel.textContent = 'Select Year:';
+                } else {
+                    countriesContainer.innerHTML = '<input type="month" name="month" value="{{ current_year }}-{{ current_month }}" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">';
+                    if (countriesLabel) countriesLabel.textContent = 'Select Month:';
+                }
+            }
+        }
+        
+        // Render CISA vulnerabilities table
+        function renderCISATable(vulns) {
+            if (!vulns || vulns.length === 0) {
+                document.getElementById('cisa-vulnerabilities-table').innerHTML = 
+                    '<div style="text-align: center; padding: 2rem; color: #666;">No vulnerabilities match your search criteria</div>';
+                document.getElementById('cisa-search-results').textContent = '0 results found';
+                return;
+            }
+            
+            let tableHTML = `
+                <div style="overflow-x: auto;">
+                    <table id="cisa-vuln-table" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                        <thead>
+                            <tr style="background-color: #667eea; color: white;">
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">CVE ID</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Vendor/Product</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Vulnerability</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Date Added</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Due Date</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Description</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Required Action</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">CWE</th>
+                                <th style="padding: 12px; text-align: left; border: 1px solid #667eea; font-weight: 600;">Links</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            vulns.forEach((vuln, index) => {
+                const bgColor = index % 2 === 0 ? 'white' : '#f8f9fa';
+                const escapeHtml = (text) => {
+                    if (!text) return 'N/A';
+                    const div = document.createElement('div');
+                    div.textContent = text;
+                    return div.innerHTML;
+                };
+                
+                const vendorProduct = vuln.vendorProject && vuln.product 
+                    ? `${escapeHtml(vuln.vendorProject)} / ${escapeHtml(vuln.product)}`
+                    : escapeHtml(vuln.vendorProject || vuln.product || 'N/A');
+                
+                let description = escapeHtml(vuln.shortDescription || 'N/A');
+                if (description.length > 120) {
+                    description = description.substring(0, 120) + '...';
+                }
+                
+                let requiredAction = escapeHtml(vuln.requiredAction || 'N/A');
+                if (requiredAction.length > 100) {
+                    requiredAction = requiredAction.substring(0, 100) + '...';
+                }
+                
+                const cwes = vuln.cwes && Array.isArray(vuln.cwes) 
+                    ? vuln.cwes.join(', ') 
+                    : 'N/A';
+                
+                const dateAdded = vuln.dateAdded || 'N/A';
+                const dueDate = vuln.dueDate || 'N/A';
+                
+                let cveId = escapeHtml(vuln.cveID || 'N/A');
+                if (vuln.cveID) {
+                    let cveUrl = `https://nvd.nist.gov/vuln/detail/${vuln.cveID}`;
+                    if (vuln.notes) {
+                        const cveLink = vuln.notes.split(';').find(n => n.includes('CVE') && n.includes(vuln.cveID));
+                        if (cveLink) {
+                            cveUrl = cveLink.trim();
+                        }
+                    }
+                    cveId = `<a href="${cveUrl}" target="_blank" style="color: #667eea; text-decoration: none; font-weight: 600;">${vuln.cveID}</a>`;
+                }
+                
+                let notesLinks = 'N/A';
+                if (vuln.notes) {
+                    const links = vuln.notes.split(';').map(link => link.trim()).filter(link => link);
+                    if (links.length > 0) {
+                        notesLinks = links.map((link) => {
+                            const linkText = link.length > 40 ? link.substring(0, 40) + '...' : link;
+                            return `<a href="${link}" target="_blank" style="color: #667eea; text-decoration: none; display: block; margin-bottom: 4px;" title="${link}">${escapeHtml(linkText)}</a>`;
+                        }).join('');
+                    }
+                }
+                
+                tableHTML += `
+                    <tr style="background-color: ${bgColor};">
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; font-weight: 600;">${cveId}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0;">${vendorProduct}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0;">${escapeHtml(vuln.vulnerabilityName || 'N/A')}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0;">${dateAdded}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; ${dueDate !== 'N/A' && new Date(dueDate) < new Date() ? 'color: #d32f2f; font-weight: 600;' : ''}">${dueDate}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; max-width: 250px; font-size: 0.9rem;">${description}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; max-width: 200px; font-size: 0.9rem;">${requiredAction}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; font-size: 0.9rem;">${cwes}</td>
+                        <td style="padding: 12px; border: 1px solid #e0e0e0; font-size: 0.85rem; max-width: 200px;">${notesLinks}</td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += '</tbody></table></div>';
+            document.getElementById('cisa-vulnerabilities-table').innerHTML = tableHTML;
+            document.getElementById('cisa-search-results').textContent = 
+                `${vulns.length} ${vulns.length === 1 ? 'vulnerability' : 'vulnerabilities'} found`;
+        }
+        
+        // Filter CISA table
+        function filterCISATable() {
+            const searchInput = document.getElementById('cisa-search-input');
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            
+            if (!cisaVulnerabilitiesData || cisaVulnerabilitiesData.length === 0) {
+                return;
+            }
+            
+            if (!searchTerm) {
+                renderCISATable(cisaVulnerabilitiesData);
+                return;
+            }
+            
+            const filtered = cisaVulnerabilitiesData.filter(vuln => {
+                const searchableText = [
+                    vuln.cveID || '',
+                    vuln.vendorProject || '',
+                    vuln.product || '',
+                    vuln.vulnerabilityName || '',
+                    vuln.shortDescription || '',
+                    vuln.requiredAction || '',
+                    (vuln.cwes && Array.isArray(vuln.cwes) ? vuln.cwes.join(' ') : ''),
+                    vuln.notes || ''
+                ].join(' ').toLowerCase();
+                
+                return searchableText.includes(searchTerm);
+            });
+            
+            renderCISATable(filtered);
+        }
+        
+        // Initial render of CISA table
+        renderCISATable(cisaVulnerabilitiesData);
+        
+        // Auto-refresh functionality
+        let refreshInterval = 60; // Default 60 minutes
+        let refreshTimer = null;
+        let countdownTimer = null;
+        let timeUntilRefresh = refreshInterval * 60; // Convert to seconds
+        
+        // Get current URL parameters to preserve filters on refresh
+        function getCurrentUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            return params.toString();
+        }
+        
+        // Refresh the page while preserving filter parameters
+        function refreshPage() {
+            const params = getCurrentUrlParams();
+            if (params) {
+                window.location.href = window.location.pathname + '?' + params;
+            } else {
+                window.location.reload();
+            }
+        }
+        
+        // Update countdown display
+        function updateCountdown() {
+            const minutes = Math.floor(timeUntilRefresh / 60);
+            const seconds = timeUntilRefresh % 60;
+            const countdownEl = document.getElementById('refresh-countdown');
+            if (countdownEl) {
+                countdownEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+            
+            if (timeUntilRefresh <= 0) {
+                refreshPage();
+            } else {
+                timeUntilRefresh--;
+            }
+        }
+        
+        // Start auto-refresh
+        function startAutoRefresh() {
+            // Clear existing timers
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+            }
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+            }
+            
+            // Get interval from input
+            const intervalInput = document.getElementById('refresh-interval-input');
+            if (intervalInput) {
+                refreshInterval = parseInt(intervalInput.value) || 60;
+                if (refreshInterval < 1) refreshInterval = 1;
+                if (refreshInterval > 1440) refreshInterval = 1440;
+            }
+            
+            // Reset countdown
+            timeUntilRefresh = refreshInterval * 60;
+            
+            // Start countdown timer (updates every second)
+            countdownTimer = setInterval(updateCountdown, 1000);
+            
+            // Start refresh timer
+            refreshTimer = setInterval(() => {
+                refreshPage();
+            }, refreshInterval * 60 * 1000);
+        }
+        
+        // Initialize auto-refresh when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            startAutoRefresh();
+            
+            // Update interval when input changes
+            const intervalInput = document.getElementById('refresh-interval-input');
+            if (intervalInput) {
+                intervalInput.addEventListener('change', function() {
+                    startAutoRefresh();
+                });
+            }
+        });
+        
+        // Update countdown immediately
+        updateCountdown();
+    </script>
 </body>
 </html>

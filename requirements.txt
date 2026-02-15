@@ -3,3 +3,4 @@ pandas==2.1.4
 requests==2.31.0
 python-dotenv==1.0.1
 pycountry==23.12.11
+plotly==5.18.0
