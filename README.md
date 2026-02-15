@@ -53,6 +53,87 @@ A comprehensive web-based dashboard for monitoring and analyzing ransomware atta
 - **Purpose**: Retrieves vulnerabilities that are known to be exploited in ransomware campaigns
 - **Filter**: The dashboard filters vulnerabilities where `knownRansomwareCampaignUse` is set to "Known"
 
+## ETL Pipeline
+
+The application implements an **Extract, Transform, Load (ETL)** pipeline to process ransomware data from multiple sources and present it in a unified dashboard format.
+
+### Extract Phase
+The extraction phase (`api_call.py`) retrieves raw data from external APIs:
+
+- **Ransomware.live API**: 
+  - Extracts victims data, groups, sectors, and recent cyber attack posts
+  - Uses authenticated API calls with API key in headers
+  - Handles multiple endpoints with query parameters for filtering
+
+- **CISA API**:
+  - Extracts known exploited vulnerabilities JSON feed
+  - Public API, no authentication required
+  - Filters vulnerabilities specifically used in ransomware campaigns
+
+### Transform Phase
+The transformation phase (`app.py`) processes and enriches the extracted data:
+
+- **Data Normalization**:
+  - Converts country codes (ISO 2-letter) to full country names using `pycountry`
+  - Standardizes date formats and handles timezone conversions
+  - Validates and cleans data fields
+
+- **Data Aggregation**:
+  - Groups victims by date for time-series analysis
+  - Counts victims by country, group, and sector
+  - Calculates daily/monthly statistics
+  - Sorts and ranks data (e.g., top countries, top groups)
+
+- **Data Filtering**:
+  - Applies user-selected filters (group, sector, country, year, month)
+  - Filters CISA vulnerabilities to only show ransomware-related entries
+  - Limits recent posts to top 20 entries
+
+- **Data Structuring**:
+  - Converts data to pandas DataFrames for efficient processing
+  - Transforms data into chart-ready formats (JSON)
+  - Structures data for table display
+
+### Load Phase
+The load phase presents the transformed data to end users:
+
+- **Visualization Generation** (`chart_generator.py`):
+  - Creates interactive Plotly charts (line, bar, pie, choropleth maps)
+  - Converts charts to JSON format for embedding in HTML
+  - Handles empty data scenarios gracefully
+
+- **Dashboard Rendering** (`app.py` + `templates/dashboard.html`):
+  - Renders Flask templates with processed data
+  - Embeds interactive charts in the web interface
+  - Displays data tables with formatted information
+  - Provides real-time filtering and updates
+
+### ETL Flow Diagram
+
+```
+External APIs
+    ↓
+[Extract] api_call.py
+    ↓
+Raw JSON Data
+    ↓
+[Transform] app.py + pandas
+    ↓
+Processed & Aggregated Data
+    ↓
+[Load] chart_generator.py + Flask Templates
+    ↓
+Interactive Dashboard (HTML + Charts)
+```
+
+### Key ETL Features
+
+- **Real-time Processing**: Data is extracted and transformed on each dashboard request
+- **Error Handling**: Graceful handling of API failures and missing data
+- **Data Validation**: Ensures data quality before visualization
+- **Efficient Processing**: Uses pandas for fast data manipulation and aggregation
+- **Scalable Design**: Modular structure allows easy addition of new data sources
+
 ## Prerequisites
 
 - Python 3.7 or higher
