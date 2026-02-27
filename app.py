@@ -10,16 +10,13 @@ app.config['SECRET_KEY'] = 'your-secret-key-here'
 
 @app.route('/')
 def index():
-    
-    try:
-        
+    try:        
         group = request.args.get('group', '')
         sector = request.args.get('sector', '')
         country = request.args.get('country', '')
         year = request.args.get('year', '')
         month = request.args.get('month', '')
         view_type = request.args.get('view_type', 'month')
-        
         
         if month and '-' in month:
             
